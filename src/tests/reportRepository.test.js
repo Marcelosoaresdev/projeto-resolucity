@@ -186,6 +186,34 @@ describe('Report Repository - getStats custom', async () => {
     assert.strictEqual(stats.pendentes, 0);
 });
 
+describe('Report Repository - getStats por bairro', async () => {
+    const fakeReports = [
+        {
+            id: 1,
+            categoria: 'Buraco',
+            status: 'pendente',
+            endereco: 'Rua 14, 101, Vila Santa Cecília, Volta Redonda, Rio de Janeiro',
+            criadoEm: new Date().toISOString()
+        },
+        {
+            id: 2,
+            categoria: 'Iluminação',
+            status: 'pendente',
+            endereco: 'Rua A, Centro, Volta Redonda, Rio de Janeiro',
+            criadoEm: new Date().toISOString()
+        }
+    ];
+
+    const fakeQuery = async () => ({ rows: fakeReports });
+    const repository = createReportRepository(fakeQuery);
+    const stats = await repository.getStats('all');
+
+    assert.deepStrictEqual(stats.porBairro, {
+        'Vila Santa Cecília': 1,
+        Centro: 1
+    });
+});
+
 describe('Report Repository - updateReport', async () => {
     const fakeReport = {
         id: 1,

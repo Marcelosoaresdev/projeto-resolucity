@@ -121,15 +121,15 @@ function createReportRepository(dbQuery = query) {
                 } else if (period === 'ano') {
                     start = new Date(now.getFullYear(), 0, 1);
                 } else if (period === 'custom' && startDate && endDate) {
-                    start = new Date(startDate);
+                    const startTimestamp = Date.parse(`${startDate}T00:00:00`);
+                    const endTimestamp = Date.parse(`${endDate}T23:59:59.999`);
 
-                    const end = new Date(endDate);
-                    end.setHours(23, 59, 59, 999);
-
-                    reports = reports.filter(r => {
-                        const created = new Date(r.criadoEm);
-                        return created >= start && created <= end;
-                    });
+                    if (!Number.isNaN(startTimestamp) && !Number.isNaN(endTimestamp) && startTimestamp <= endTimestamp) {
+                        reports = reports.filter(r => {
+                            const created = new Date(r.criadoEm).getTime();
+                            return created >= startTimestamp && created <= endTimestamp;
+                        });
+                    }
                 }
 
                 if (period !== 'custom') {
@@ -328,39 +328,37 @@ function createReportRepository(dbQuery = query) {
 function extractBairro(endereco) {
     if (!endereco) return 'Outros';
 
-    // Padrão 1:
-    // "Rua X, NUMERO - BAIRRO, Cidade - Estado"
-    const match1 = endereco.match(
-        /,\s*([^,]+?)\s*-\s*[^,]+$/
+    const parts = endereco
+        .split(',')
+        .map(p => p.trim());
+
+    const normalized = parts.map(p =>
+        p.replace(/\s+-\s+[A-Za-zÀ-ÿ\s]+$/, '').trim()
     );
 
-    if (match1 && match1[1]) {
-        const bairro = match1[1].trim();
+    // Formato completo: Rua X, numero, bairro, cidade, estado
+    if (normalized.length >= 4 && /^\d+\s*[A-Za-z]?$/.test(normalized[1])) {
+        const bairro = normalized[2];
+        if (bairro && bairro.length < 30) return bairro;
+    }
 
+    // Formato curto: Rua X, bairro, cidade, estado
+    if (normalized.length >= 3) {
+        const bairro = normalized[1];
         if (
+            bairro &&
             bairro.length < 30 &&
-            !bairro.match(/\d{5,}/)
+            !/^\d+\s*[A-Za-z]?$/.test(bairro)
         ) {
             return bairro;
         }
     }
 
-    // Padrão 2:
-    // "Rua X, NUMERO, BAIRRO, Cidade, Estado"
-    const parts = endereco
-        .split(',')
-        .map(p => p.trim());
-
-    if (parts.length >= 3) {
-        const bairro = parts[1];
-
-        if (
-            bairro &&
-            bairro.length < 30 &&
-            !bairro.match(/\d{5,}/)
-        ) {
-            return bairro;
-        }
+    // Formato com bairro indicado no final do texto
+    const match = endereco.match(/,\s*([^,]+?)\s*-\s*[^,]+$/);
+    if (match?.[1]) {
+        const bairro = match[1].trim();
+        if (bairro && bairro.length < 30 && !/\d{5,}/.test(bairro)) return bairro;
     }
 
     return 'Outros';

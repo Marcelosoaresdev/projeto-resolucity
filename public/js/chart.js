@@ -69,6 +69,9 @@ function createEvolucaoMensal(stats) {
     const valores = Object.values(stats.porMes || {});
 
     if (charts.evolucao) {
+        charts.evolucao.updateOptions({
+            xaxis: { categories: getMonthLabels(meses) }
+        });
         charts.evolucao.updateSeries([{ name: 'Relatos', data: valores }]);
     } else {
         charts.evolucao = new ApexCharts(container, {
@@ -329,6 +332,9 @@ function createEvolucaoResolvidos(stats) {
     const valores = Object.values(stats.resolvidosPorMes || {});
 
     if (charts.evolucaoResolvidos) {
+        charts.evolucaoResolvidos.updateOptions({
+            xaxis: { categories: getMonthLabels(meses) }
+        });
         charts.evolucaoResolvidos.updateSeries([{ name: 'Resolvidos', data: valores }]);
     } else {
         charts.evolucaoResolvidos = new ApexCharts(container, {
@@ -373,7 +379,7 @@ function updateAllCharts(stats) {
         return;
     }
     if (noDataEl) noDataEl.classList.add('hidden');
-    document.querySelectorAll('.bg-white.rounded-2xl').forEach(el => el.classList.remove('hidden'));
+    document.querySelectorAll('[id^="chart-"]').forEach(el => el.closest('.bg-white')?.classList.remove('hidden'));
 
     updateCountCards(stats);
     createEvolucaoMensal(stats);
@@ -425,6 +431,15 @@ function setupPeriodFilters() {
     const today = new Date().toISOString().split('T')[0];
     if (dateEnd) dateEnd.max = today;
     if (dateStart) dateStart.max = today;
+
+    if (dateStart && dateEnd) {
+        dateStart.addEventListener('change', () => {
+            dateEnd.min = dateStart.value;
+        });
+        dateEnd.addEventListener('change', () => {
+            dateStart.max = dateEnd.value < today ? dateEnd.value : today;
+        });
+    }
 
     periodBtns.forEach(btn => {
         btn.addEventListener('click', () => {
