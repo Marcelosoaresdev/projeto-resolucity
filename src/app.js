@@ -8,6 +8,8 @@ import authRoutes from './routes/authRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import statsRoutes from './routes/statsRoutes.js';
 import { requireAuthPage } from './middlewares/auth.js';
+import { notFound, errorHandler } from './middlewares/errorHandler.js';
+import healthRoutes from './routes/healthRoutes.js';
 import './observers/userRegisteredObserver.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -43,6 +45,11 @@ app.use(express.static(path.join(__dirname, '../public')));
 app.use('/api/auth', authRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/stats', statsRoutes);
+app.use('/api/health', healthRoutes);
+
+// Rota de API inexistente devolve JSON, nao o HTML padrao do Express.
+// Precisa vir depois das rotas de API acima.
+app.use('/api', notFound);
 
 app.get('/', (req, res) => {
     if (req.session.userId) return res.redirect('/meus-relatos');
@@ -57,5 +64,9 @@ app.get('/relatar',      requireAuthPage, (req, res) => res.sendFile(path.join(_
 app.get('/meus-relatos', requireAuthPage, (req, res) => res.sendFile(path.join(__dirname, '../public/views/meus-relatos.html')));
 app.get('/perfil',        requireAuthPage, (req, res) => res.sendFile(path.join(__dirname, '../public/perfil/index.html')));
 app.get('/mapa',        (req, res) => res.sendFile(path.join(__dirname, '../public/views/mapa.html')));
+
+// Tratamento global de erro: tem de ser o ultimo middleware registrado.
+// O Express 5 encaminha automaticamente rejeicoes de handlers async para ca.
+app.use(errorHandler);
 
 export default app;
