@@ -7,6 +7,7 @@ import { pool } from './database/conexao.js';
 import authRoutes from './routes/authRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import statsRoutes from './routes/statsRoutes.js';
+import categoryRoutes from './routes/categoryRoutes.js';
 import { requireAuthPage } from './middlewares/auth.js';
 import { notFound, errorHandler } from './middlewares/errorHandler.js';
 import healthRoutes from './routes/healthRoutes.js';
@@ -46,6 +47,10 @@ app.use('/api/auth', authRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/health', healthRoutes);
+// A API responde nos dois prefixos: o CLAUDE.md documenta /api/categories e
+// o restante da aplicacao fala em portugues (/categorias).
+app.use('/api/categorias', categoryRoutes);
+app.use('/api/categories', categoryRoutes);
 
 // Rota de API inexistente devolve JSON, nao o HTML padrao do Express.
 // Precisa vir depois das rotas de API acima.

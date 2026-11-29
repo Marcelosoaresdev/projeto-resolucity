@@ -2,7 +2,8 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "poku"
+    "test": "poku",
+    "seed": "node src/database/seedCategorias.js"
   },
   "dependencies": {
     "brevo": "^1.0.0",

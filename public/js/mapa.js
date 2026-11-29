@@ -169,6 +169,30 @@ async function loadReports() {
     }
 }
 
+// Carregar categorias para o filtro
+async function loadCategories() {
+    const select = document.getElementById('filter-categoria');
+
+    if (!select) return;
+
+    try {
+        const res = await fetch('/api/categorias');
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const categories = await res.json();
+
+        categories.forEach(category => {
+            const opt = document.createElement('option');
+            opt.value = category.nome;
+            opt.textContent = category.nome;
+            select.appendChild(opt);
+        });
+    } catch (err) {
+        console.error('Erro ao carregar as categorias:', err);
+    }
+}
+
 // Filtro por status
 document.querySelectorAll('[data-filter]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -194,3 +218,4 @@ setInterval(loadReports, 30000);
 
 // Iniciar
 document.addEventListener('DOMContentLoaded', loadReports);
+document.addEventListener('DOMContentLoaded', loadCategories);
