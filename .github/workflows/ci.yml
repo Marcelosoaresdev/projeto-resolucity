@@ -1,0 +1,41 @@
+# CI do Resolucity
+# Executa a suite de testes (Poku) em cada Pull Request e a cada push na main.
+# A suite e deterministica: os repositories sao testados com query falsa,
+# entao nao e necessario subir um banco para rodar os testes.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Cancela execucoes anteriores do mesmo PR quando um novo push chega.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Testes
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Rodar a suite de testes
+        run: npm test
