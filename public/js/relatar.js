@@ -1,23 +1,52 @@
-const TIPOS_POR_CATEGORIA = {
-  'Acessibilidade': ['Rampa bloqueada', 'Piso irregular', 'Sem elevador'],
-  'Ciclismo': ['Ciclofaixa danificada', 'Ausência de ciclofaixa'],
-  'Comércio e Fiscalização': ['Calçada irregular', 'Propaganda irregular'],
-  'Corrupção e Má Gestão': ['Denúncia anônima'],
-  'Drenagem': ['Boca de lobo entupida', 'Alagamento'],
-  'Educação': ['Escola sem manutenção'],
-  'Habitação': ['Área de risco', 'Construção irregular'],
-  'Infraestrutura': ['Buraco', 'Iluminação queimada', 'Calçada quebrada', 'Lombada', 'Placa indisível'],
-  'Limpeza Urbana e Lixo': ['Lixo acumulado', 'Área contaminada'],
-  'Meio Ambiente': ['Desmatamento', 'Poluição', 'Maus-tratos'],
-  'Obras': ['Obra abandonada', 'Má sinalização'],
-  'Redes Elétricas/Luz': ['Fiação exposta', 'Postes danificados'],
-  'Saúde Pública': ['Acúmulo de insetos', 'Esgoto a céu aberto'],
-  'Segurança': ['Furto', 'Vandalismo', 'Drogas'],
-  'Transporte': ['Ponto de ônibus danificado', 'Placa de rua ausente'],
-  'Outros': ['Outro problema']
-};
+// As categorias vem da API (/api/categorias): a lista canonica esta no
+// servidor (src/data/categorias.js) e o front-end nao mantem uma copia.
+//
+// Antes a lista vivia hardcoded aqui e nos HTMLs do formulario e do mapa, e
+// as tres versoes divergiam - por exemplo o option do formulario dizia
+// "Redes Elétricas / Luz" (com espacos) enquanto a chave do objeto era
+// "Redes Elétricas/Luz", o que deixava o campo "Tipo do Problema" vazio e
+// impedia o envio do relato naquela categoria.
+let CATEGORIAS = [];
 
-const CATEGORIAS = Object.keys(TIPOS_POR_CATEGORIA);
+/**
+ * Carrega as categorias da API e preenche o select do formulario.
+ * @returns {Promise<Array>} categorias carregadas
+ */
+async function carregarCategorias() {
+    const select = document.getElementById('categoria');
+
+    if (!select) return CATEGORIAS;
+
+    try {
+        const res = await fetch('/api/categorias');
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        CATEGORIAS = await res.json();
+
+        select.innerHTML = '<option value="">Selecione</option>';
+
+        CATEGORIAS.forEach(categoria => {
+            const opt = document.createElement('option');
+            opt.value = categoria.nome;
+            opt.textContent = categoria.nome;
+            select.appendChild(opt);
+        });
+    } catch (error) {
+        console.error('Erro ao carregar as categorias:', error);
+        select.innerHTML = '<option value="">Não foi possível carregar as categorias</option>';
+    }
+
+    return CATEGORIAS;
+}
+
+/**
+ * Tipos (sub-tipos) de uma categoria, conforme a API.
+ */
+function tiposDe(categoria) {
+    const encontrada = CATEGORIAS.find(c => c.nome === categoria);
+    return encontrada ? (encontrada.tipos || []) : [];
+}
 
 class FormValidator {
     constructor(formId) {
@@ -82,14 +111,12 @@ class FormValidator {
             categoriaSelect.addEventListener('change', () => {
                 const categoria = categoriaSelect.value;
                 tipoSelect.innerHTML = '<option value="">Selecione</option>';
-                if (categoria && TIPOS_POR_CATEGORIA[categoria]) {
-                    TIPOS_POR_CATEGORIA[categoria].forEach(tipo => {
-                        const opt = document.createElement('option');
-                        opt.value = tipo;
-                        opt.textContent = tipo;
-                        tipoSelect.appendChild(opt);
-                    });
-                }
+                tiposDe(categoria).forEach(tipo => {
+                    const opt = document.createElement('option');
+                    opt.value = tipo;
+                    opt.textContent = tipo;
+                    tipoSelect.appendChild(opt);
+                });
             });
         }
     }
@@ -385,11 +412,15 @@ function initMap() {
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     initMap();
     if (document.getElementById('contactForm')) {
         new FormValidator('contactForm');
     }
+
+    // As categorias sao carregadas da API, entao a preselecao via ?cat=
+    // so pode acontecer depois que o select foi preenchido.
+    await carregarCategorias();
 
     const cat = new URLSearchParams(window.location.search).get('cat');
     if (cat) {

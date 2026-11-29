@@ -143,24 +143,10 @@
               <label class="label" for="categoria">
                 <span class="label-text font-semibold">Categoria do Relato</span>
               </label>
+              <!-- As opcoes sao carregadas de /api/categorias (public/js/relatar.js).
+                   A lista canonica vive no servidor: src/data/categorias.js -->
               <select id="categoria" class="select select-bordered w-full">
-                <option value="">Selecione</option>
-                <option>Acessibilidade</option>
-                <option>Ciclismo</option>
-                <option>Comércio e Fiscalização</option>
-                <option>Corrupção e Má Gestão</option>
-                <option>Drenagem</option>
-                <option>Educação</option>
-                <option>Habitação</option>
-                <option>Infraestrutura</option>
-                <option>Limpeza Urbana e Lixo</option>
-                <option>Meio Ambiente</option>
-                <option>Obras</option>
-                <option>Redes Elétricas / Luz</option>
-                <option>Saúde Pública</option>
-                <option>Segurança</option>
-                <option>Transporte</option>
-                <option>Outros</option>
+                <option value="">Carregando categorias...</option>
               </select>
               <span id="categoriaError" class="error"></span>
             </div>
