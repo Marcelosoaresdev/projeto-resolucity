@@ -174,6 +174,26 @@ function createReportRepository(dbQuery = query) {
                         (resolvidosPorCategoria[r.categoria] || 0) + 1;
                 });
 
+            // Pendentes por categoria
+            const pendentesPorCategoria = {};
+
+            reports
+                .filter(r => r.status === 'pendente')
+                .forEach(r => {
+                    pendentesPorCategoria[r.categoria] =
+                        (pendentesPorCategoria[r.categoria] || 0) + 1;
+                });
+
+            // Em andamento por categoria
+            const emAndamentoPorCategoria = {};
+
+            reports
+                .filter(r => r.status === 'em_andamento')
+                .forEach(r => {
+                    emAndamentoPorCategoria[r.categoria] =
+                        (emAndamentoPorCategoria[r.categoria] || 0) + 1;
+                });
+
             // Por bairro
             const porBairro = {};
 
@@ -231,6 +251,8 @@ function createReportRepository(dbQuery = query) {
                 emAndamento,
                 porCategoria,
                 resolvidosPorCategoria,
+                pendentesPorCategoria,
+                emAndamentoPorCategoria,
                 porBairro,
                 porMes,
                 resolvidosPorMes
