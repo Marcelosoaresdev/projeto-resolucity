@@ -52,6 +52,57 @@ function createUserRepository(dbQuery = query) {
             return rows[0] || null;
         },
 
+        async getLoginLock(email) {
+            const { rows } = await dbQuery(
+                'SELECT locked_until FROM login_attempts WHERE email = $1 LIMIT 1',
+                [email]
+            );
+
+            return rows[0]?.locked_until || null;
+        },
+
+        async recordFailedLogin(email) {
+            const { rows } = await dbQuery(`
+                INSERT INTO login_attempts (email, failed_attempts)
+                VALUES ($1, 1)
+                ON CONFLICT (email) DO UPDATE SET
+                    failed_attempts = login_attempts.failed_attempts + 1,
+                    locked_until = CASE
+                        WHEN (login_attempts.failed_attempts + 1) % 5 = 0 THEN
+                            NOW() + CASE
+                                WHEN login_attempts.failed_attempts + 1 < 10 THEN INTERVAL '5 minutes'
+                                WHEN login_attempts.failed_attempts + 1 < 15 THEN INTERVAL '30 minutes'
+                                ELSE INTERVAL '1 hour'
+                            END
+                        ELSE login_attempts.locked_until
+                    END,
+                    updated_at = NOW()
+                WHERE login_attempts.locked_until IS NULL
+                   OR login_attempts.locked_until <= NOW()
+                RETURNING failed_attempts, locked_until
+            `, [email]);
+
+            if (!rows[0]) {
+                return {
+                    lockedUntil: await this.getLoginLock(email),
+                    newlyLocked: false,
+                    durationMinutes: null
+                };
+            }
+
+            const { failed_attempts: failedAttempts, locked_until: lockedUntil } = rows[0];
+            const newlyLocked = failedAttempts % 5 === 0;
+            const durationMinutes = newlyLocked
+                ? (failedAttempts < 10 ? 5 : failedAttempts < 15 ? 30 : 60)
+                : null;
+
+            return { lockedUntil, newlyLocked, durationMinutes };
+        },
+
+        async clearFailedLogins(email) {
+            await dbQuery('DELETE FROM login_attempts WHERE email = $1', [email]);
+        },
+
         async findById(id) {
             const { rows } = await dbQuery(
                 'SELECT * FROM users WHERE id = $1 LIMIT 1',

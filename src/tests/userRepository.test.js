@@ -31,6 +31,53 @@ describe('User Repository - findByEmail usuário não encontrado', async () => {
     assert.strictEqual(user, null);
 });
 
+describe('User Repository - tentativas de login geram bloqueio progressivo', async () => {
+    const cases = [
+        { failedAttempts: 5, durationMinutes: 5 },
+        { failedAttempts: 10, durationMinutes: 30 },
+        { failedAttempts: 15, durationMinutes: 60 }
+    ];
+
+    for (const testCase of cases) {
+        const lockedUntil = new Date(Date.now() + testCase.durationMinutes * 60 * 1000);
+        const fakeQuery = async (sql, params) => {
+            assert.ok(sql.includes('ON CONFLICT (email)'));
+            assert.deepStrictEqual(params, ['joao@email.com']);
+            return {
+                rows: [{
+                    failed_attempts: testCase.failedAttempts,
+                    locked_until: lockedUntil
+                }]
+            };
+        };
+        const repository = createUserRepository(fakeQuery);
+        const result = await repository.recordFailedLogin('joao@email.com');
+
+        assert.strictEqual(result.newlyLocked, true);
+        assert.strictEqual(result.durationMinutes, testCase.durationMinutes);
+        assert.strictEqual(result.lockedUntil, lockedUntil);
+    }
+});
+
+describe('User Repository - bloqueio ativo não incrementa tentativa', async () => {
+    const lockedUntil = new Date(Date.now() + 5 * 60 * 1000);
+    let queryCount = 0;
+    const fakeQuery = async () => {
+        queryCount++;
+        if (queryCount === 1) {
+            return { rows: [] };
+        }
+        return { rows: [{ locked_until: lockedUntil }] };
+    };
+    const repository = createUserRepository(fakeQuery);
+    const result = await repository.recordFailedLogin('joao@email.com');
+
+    assert.strictEqual(result.newlyLocked, false);
+    assert.strictEqual(result.durationMinutes, null);
+    assert.strictEqual(result.lockedUntil, lockedUntil);
+    assert.strictEqual(queryCount, 2);
+});
+
 describe('User Repository - findById', async () => {
     const fakeUser = {
         id: 1,

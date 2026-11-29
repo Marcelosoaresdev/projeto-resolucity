@@ -5,6 +5,15 @@ const BREVO_API_KEY = process.env.BREVO_API_KEY;
 const BREVO_SENDER_EMAIL = process.env.BREVO_SENDER_EMAIL || 'noreply@resolucity.com';
 const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
 
+function escapeHtml(value) {
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 const defaultClient = SibApiV3Sdk.ApiClient.instance;
 defaultClient.authentications['api-key'].apiKey = BREVO_API_KEY;
 
@@ -110,6 +119,29 @@ class BrevoEmailService {
         const data = await this.apiInstance.sendTransacEmail(sendSmtpEmail);
         return data;
     }
+
+    async sendLoginSecurityAlert(to, nome, durationMinutes) {
+        const duration = durationMinutes >= 60
+            ? `${durationMinutes / 60} hora${durationMinutes >= 120 ? 's' : ''}`
+            : `${durationMinutes} minutos`;
+        const safeName = escapeHtml(nome);
+        const sendSmtpEmail = new SibApiV3Sdk.SendSmtpEmail();
+        sendSmtpEmail.to = [{ email: to, name: nome }];
+        sendSmtpEmail.sender = this.sender;
+        sendSmtpEmail.subject = 'Alerta de segurança: tentativas de login no Resolucity';
+        sendSmtpEmail.htmlContent = `
+            <div style="font-family: Arial, sans-serif; max-width: 560px; margin: auto; color: #333;">
+                <h2 style="color: #013C31;">Alerta de segurança</h2>
+                <p>Olá, ${safeName}.</p>
+                <p>Detectamos várias tentativas de login inválidas na sua conta do Resolucity.</p>
+                <p>Por segurança, o acesso foi bloqueado por <strong>${duration}</strong>.</p>
+                <p>Se não foi você, recomendamos alterar sua senha assim que o bloqueio terminar.</p>
+                <p style="color: #888; font-size: 12px;">Este é um e-mail automático. Não responda.</p>
+            </div>
+        `;
+
+        return this.apiInstance.sendTransacEmail(sendSmtpEmail);
+    }
 }
 
 const emailService = BrevoEmailService.getInstance();
@@ -118,5 +150,9 @@ async function sendConfirmationEmail(to, nome, token) {
     return emailService.sendConfirmationEmail(to, nome, token);
 }
 
-export { sendConfirmationEmail };
+async function sendLoginSecurityAlert(to, nome, durationMinutes) {
+    return emailService.sendLoginSecurityAlert(to, nome, durationMinutes);
+}
+
+export { sendConfirmationEmail, sendLoginSecurityAlert };
 export default emailService;

@@ -65,6 +65,14 @@ export function initializeDatabase() {
 				latitude DOUBLE PRECISION,
 				longitude DOUBLE PRECISION
 			);
+
+			-- Tentativas consecutivas de login e bloqueios progressivos por conta.
+			CREATE TABLE IF NOT EXISTS login_attempts (
+				email TEXT PRIMARY KEY,
+				failed_attempts INTEGER NOT NULL DEFAULT 0,
+				locked_until TIMESTAMPTZ,
+				updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+			);
 		`).catch((error) => {
 			databaseReady = undefined;
 			throw error;

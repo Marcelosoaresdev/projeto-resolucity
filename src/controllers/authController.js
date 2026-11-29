@@ -138,6 +138,12 @@ const authController = {
             return res.status(401).json({ message: 'E-mail ou senha incorretos' });
         }
 
+        const normalizedEmail = user.email.trim().toLowerCase();
+        const activeLock = await userRepository.getLoginLock(normalizedEmail);
+        if (activeLock && new Date(activeLock) > new Date()) {
+            return authController.respondWithLoginLock(res, activeLock);
+        }
+
         // Verifica se a senha está em formato antigo (plaintext) ou novo (hash)
         let passwordValid = false;
         if (user.senha.includes(':')) {
@@ -149,8 +155,23 @@ const authController = {
         }
 
         if (!passwordValid) {
+            const attempt = await userRepository.recordFailedLogin(normalizedEmail);
+            if (attempt.lockedUntil && new Date(attempt.lockedUntil) > new Date()) {
+                if (attempt.newlyLocked) {
+                    await eventBus.publish('auth:login-locked', {
+                        email: user.email,
+                        nome: user.nome,
+                        durationMinutes: attempt.durationMinutes
+                    });
+                }
+
+                return authController.respondWithLoginLock(res, attempt.lockedUntil);
+            }
+
             return res.status(401).json({ message: 'E-mail ou senha incorretos' });
         }
+
+        await userRepository.clearFailedLogins(normalizedEmail);
 
         // Verifica status
         if (user.status === 'pendente_confirmacao') {
@@ -172,6 +193,21 @@ const authController = {
                 return res.status(500).json({ message: 'Erro ao iniciar sessão' });
             }
             res.json({ message: 'Login realizado com sucesso', user: { id: user.id, nome: user.nome, email: user.email } });
+        });
+    },
+
+    respondWithLoginLock(res, lockedUntil) {
+        const remainingMinutes = Math.max(
+            1,
+            Math.ceil((new Date(lockedUntil).getTime() - Date.now()) / 60000)
+        );
+        const remainingTime = remainingMinutes >= 60
+            ? `${Math.ceil(remainingMinutes / 60)} hora${remainingMinutes >= 120 ? 's' : ''}`
+            : `${remainingMinutes} minuto${remainingMinutes > 1 ? 's' : ''}`;
+
+        return res.status(429).json({
+            message: `Login temporariamente bloqueado por tentativas inválidas. Tente novamente em ${remainingTime}.`,
+            retryAfterSeconds: Math.max(1, Math.ceil((new Date(lockedUntil).getTime() - Date.now()) / 1000))
         });
     },
 

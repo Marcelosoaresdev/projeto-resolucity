@@ -2,6 +2,14 @@ import { describe, assert } from 'poku';
 import authController from '../controllers/authController.js';
 import userRepository from '../repositories/userRepository.js';
 
+userRepository.getLoginLock = async () => null;
+userRepository.recordFailedLogin = async () => ({
+    lockedUntil: null,
+    newlyLocked: false,
+    durationMinutes: null
+});
+userRepository.clearFailedLogins = async () => {};
+
 describe('Auth Controller - validateName', () => {
     assert.strictEqual(
         authController.validateName('João da Silva'),
@@ -177,6 +185,26 @@ describe('Auth Controller - login senha incorreta', async () => {
         res.body.message,
         'E-mail ou senha incorretos'
     );
+});
+
+describe('Auth Controller - resposta de bloqueio de login', () => {
+    const res = {
+        statusCode: null,
+        body: null,
+        status(code) {
+            this.statusCode = code;
+            return this;
+        },
+        json(data) {
+            this.body = data;
+        }
+    };
+
+    authController.respondWithLoginLock(res, new Date(Date.now() + 5 * 60 * 1000));
+
+    assert.strictEqual(res.statusCode, 429);
+    assert.ok(res.body.retryAfterSeconds > 0);
+    assert.ok(res.body.message.includes('5 minutos'));
 });
 
 describe('Auth Controller - me', () => {
