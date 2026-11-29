@@ -420,6 +420,73 @@ function startPolling() {
     pollingInterval = setInterval(loadStats, 30000);
 }
 
+
+
+/* Exportar as estatísticas em CSV (RF-003)
+   Gera uma linha por categoria com o total, quantos foram resolvidos,
+   quantos seguem pendentes e quantos estao em andamento.
+   O separador e o ponto e virgula, que e o padrao do Excel em portugues,
+   e o BOM garante que os acentos aparecam corretamente ao abrir o arquivo. */
+function csvCampo(valor) {
+    const texto = String(valor ?? '');
+
+    return (texto.includes('"') || texto.includes(';'))
+        ? '"' + texto.replace(/"/g, '""') + '"'
+        : texto;
+}
+
+function montarCsv(stats) {
+    const porCategoria = stats.porCategoria || {};
+    const resolvidos = stats.resolvidosPorCategoria || {};
+    const pendentes = stats.pendentesPorCategoria || {};
+    const emAndamento = stats.emAndamentoPorCategoria || {};
+
+    const linhas = [
+        ['categoria', 'total', 'resolvidos', 'pendentes', 'em_andamento'].join(';')
+    ];
+
+    Object.keys(porCategoria)
+        .sort((a, b) => porCategoria[b] - porCategoria[a] || a.localeCompare(b, 'pt-BR'))
+        .forEach(categoria => {
+            linhas.push([
+                csvCampo(categoria),
+                porCategoria[categoria] || 0,
+                resolvidos[categoria] || 0,
+                pendentes[categoria] || 0,
+                emAndamento[categoria] || 0
+            ].join(';'));
+        });
+
+    return linhas.join('\n');
+}
+
+function exportarCsv() {
+    if (!lastStats) {
+        alert('Não há dados para exportar ainda.');
+        return;
+    }
+
+    // O BOM faz o Excel reconhecer o arquivo como UTF-8 e nao embaralhar os acentos.
+    const conteudo = '\uFEFF' + montarCsv(lastStats);
+    const blob = new Blob([conteudo], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'estatisticas-resolucity-' + new Date().toISOString().slice(0, 10) + '.csv';
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
+function setupExportButton() {
+    const btn = document.getElementById('btn-exportar-csv');
+
+    if (btn) btn.addEventListener('click', exportarCsv);
+}
+
 /* Configurar filtros de período */
 function setupPeriodFilters() {
     const periodBtns = document.querySelectorAll('.period-btn');
@@ -499,6 +566,7 @@ window.addEventListener('resize', () => {
 
 /* Iniciar quando DOM carregado */
 document.addEventListener('DOMContentLoaded', () => {
+    setupExportButton();
     setupPeriodFilters();
     loadStats();
     startPolling();
