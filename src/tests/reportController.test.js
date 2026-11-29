@@ -188,7 +188,7 @@ describe('Report Controller - updateReport erro', () => {
     });
 });
 
-describe('Report Controller - deleteReport', () => {
+describe('Report Controller - deleteReport', async () => {
     const fakeResult = {
         success: true,
         message: 'Relato excluído com sucesso!'
@@ -213,13 +213,13 @@ describe('Report Controller - deleteReport', () => {
         }
     };
 
-    reportController.deleteReport(req, res);
+    await reportController.deleteReport(req, res);
 
     assert.strictEqual(res.statusCode, null);
     assert.deepStrictEqual(res.body, fakeResult);
 });
 
-describe('Report Controller - deleteReport erro', () => {
+describe('Report Controller - deleteReport erro', async () => {
     reportRepository.deleteReport = () => ({
         success: false,
         message: 'Relato não encontrado'
@@ -242,7 +242,7 @@ describe('Report Controller - deleteReport erro', () => {
         }
     };
 
-    reportController.deleteReport(req, res);
+    await reportController.deleteReport(req, res);
 
     assert.strictEqual(res.statusCode, 403);
     assert.deepStrictEqual(res.body, {

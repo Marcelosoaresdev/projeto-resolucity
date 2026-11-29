@@ -88,7 +88,13 @@ describe('Auth Controller - login', async () => {
             email: 'joao@email.com',
             senha: '12345678'
         },
-        session: {}
+        // O controller chama req.session.save(cb) para garantir o Set-Cookie
+        // antes de responder. O fake precisa implementar esse contrato.
+        session: {
+            save(callback) {
+                callback(null);
+            }
+        }
     };
 
     const res = createResponse();
