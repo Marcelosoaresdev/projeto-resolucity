@@ -205,6 +205,12 @@
                     <button data-filter="resolvido" class="btn btn-sm btn-outline btn-primary rounded-xl">
                         Resolvido <span class="badge badge-sm badge-success ml-1" id="count-resolvido">0</span>
                     </button>
+                    <!-- Contador de relatos que nao entraram no mapa -->
+                    <div class="flex items-center gap-2 ml-auto text-xs text-base-content/60">
+                        <i data-lucide="map-pin-off" class="w-4 h-4"></i>
+                        <span>Sem coordenadas:</span>
+                        <span class="badge badge-sm bg-base-300 border-none" id="count-sem-coords">0</span>
+                    </div>
                 </div>
             </div>
         </section>
@@ -214,8 +220,28 @@
             <div class="max-w-[1184px] mx-auto px-6 lg:px-10">
                 <div id="map" class="border border-base-300 shadow-sm"></div>
                 <p id="no-reports-msg" class="text-center text-base-content/50 text-sm mt-4 hidden">
-                    Nenhuma ocorrência encontrada no mapa.
+                    <span data-msg-mapa>Nenhuma ocorrência encontrada no mapa.</span>
                 </p>
+
+                <!-- Aviso: relatos sem coordenadas nao aparecem no mapa -->
+                <div id="sem-coords-msg" class="hidden alert alert-info rounded-xl mt-4 text-sm">
+                    <i data-lucide="info" class="w-4 h-4"></i>
+                    <div>
+                        <p class="font-semibold">
+                            <span data-qtd-sem-coords>0</span> relatos nao aparecem no mapa
+                        </p>
+                        <p class="text-base-content/70">
+                            Eles foram registrados sem geolocalizacao ou sem endereco identificavel.
+                            Todos continuam salvos e podem ser acompanhados em "Meus relatos".
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Lista dos relatos que ficaram fora do mapa -->
+                <div id="relatos-sem-coords" class="hidden mt-6">
+                    <h3 class="font-semibold text-sm mb-3">Relatos sem coordenadas</h3>
+                    <ul id="lista-sem-coords" class="space-y-3"></ul>
+                </div>
             </div>
         </section>
     </main>

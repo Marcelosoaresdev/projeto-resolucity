@@ -75,6 +75,11 @@ let allReports = [];
 let currentCategoria = '';
 let currentStatus = 'todos';
 
+// Relatos que nao podem ser exibidos no mapa por falta de coordenadas.
+function semCoordenadas() {
+    return allReports.filter(r => !r.latitude || !r.longitude);
+}
+
 // Atualizar contadores
 function updateCounts() {
     const withCoords = allReports.filter(r => r.latitude && r.longitude);
@@ -82,6 +87,59 @@ function updateCounts() {
     document.getElementById('count-pendente').textContent = withCoords.filter(r => r.status === 'pendente').length;
     document.getElementById('count-andamento').textContent = withCoords.filter(r => r.status === 'em_andamento').length;
     document.getElementById('count-resolvido').textContent = withCoords.filter(r => r.status === 'resolvido').length;
+
+    const semCoords = semCoordenadas();
+    const contadorSemCoords = document.getElementById('count-sem-coords');
+    if (contadorSemCoords) contadorSemCoords.textContent = semCoords.length;
+}
+
+// Renderizar os relatos que ficaram fora do mapa.
+// O RF-002 pede tratamento explicito para ocorrencias sem coordenadas: antes
+// elas sumiam em silencio e o cidadao nao entendia por que o relato nao
+// aparecia no mapa.
+function renderSemCoordenadas() {
+    const lista = document.getElementById('lista-sem-coords');
+    const aviso = document.getElementById('sem-coords-msg');
+    const bloco = document.getElementById('relatos-sem-coords');
+
+    if (!lista || !aviso || !bloco) return;
+
+    const semCoords = semCoordenadas();
+
+    if (semCoords.length === 0) {
+        aviso.classList.add('hidden');
+        bloco.classList.add('hidden');
+        return;
+    }
+
+    aviso.classList.remove('hidden');
+    bloco.classList.remove('hidden');
+
+    aviso.querySelector('[data-qtd-sem-coords]').textContent = semCoords.length;
+
+    lista.innerHTML = semCoords.map(report => {
+        const { label, color } = STATUS_CONFIG[report.status] || STATUS_CONFIG.pendente;
+
+        return `
+            <li class="rounded-xl border border-base-300 bg-base-100 p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <p class="font-semibold text-sm">${escapeHtml(report.categoria)}</p>
+                        <p class="text-xs text-base-content/60">${escapeHtml(report.tipo || 'Sem tipo')}</p>
+                    </div>
+                    <span style="background:${escapeHtml(color)};color:white;padding:3px 12px;border-radius:14px;font-size:11px;font-weight:600">${escapeHtml(label)}</span>
+                </div>
+
+                <p class="text-sm text-base-content/70 mt-2">${escapeHtml(report.endereco || 'Endereço não informado')}</p>
+                <p class="text-xs text-base-content/50 mt-1">Enviado em ${escapeHtml(formatDateTime(report.criadoEm))}</p>
+
+                <details class="mt-2">
+                    <summary class="cursor-pointer text-xs font-medium">Ver descrição</summary>
+                    <p class="text-sm text-base-content/70 mt-2">${escapeHtml(report.descricao || 'Sem descrição')}</p>
+                </details>
+            </li>
+        `;
+    }).join('');
 }
 
 // Renderizar marcadores
@@ -155,12 +213,18 @@ async function loadReports() {
         allReports = Array.isArray(payload) ? payload : payload.items || [];
         updateCounts();
         renderMarkers();
+        renderSemCoordenadas();
 
         // Mostrar/esconder mensagem de vazio
         const withCoords = allReports.filter(r => r.latitude && r.longitude);
         const msg = document.getElementById('no-reports-msg');
         if (withCoords.length === 0) {
             msg.classList.remove('hidden');
+            // Se existem relatos mas sem coordenadas, a mensagem muda de texto:
+            // o mapa esta vazio, a plataforma nao.
+            msg.querySelector('[data-msg-mapa]').textContent = semCoordenadas().length > 0
+                ? 'Nenhuma ocorrência com coordenadas foi geolocalizada até agora.'
+                : 'Nenhuma ocorrência encontrada no mapa.';
         } else {
             msg.classList.add('hidden');
         }
