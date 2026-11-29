@@ -1,0 +1,25 @@
+# Dependencias e artefatos de build sao reinstalados dentro da imagem.
+node_modules
+npm-debug.log*
+package-lock.json.bak
+
+# Segredos: o .env nunca entra no contexto de build.
+.env
+.env.*
+!.env.example
+
+# Historico e metadados do Git.
+.git
+.gitignore
+.github
+
+# Artefatos de deploy.
+.vercel
+azuredeploy.json
+
+# Documentacao e material da atividade.
+docs
+
+# Sistema operacional.
+.DS_Store
+Thumbs.db
