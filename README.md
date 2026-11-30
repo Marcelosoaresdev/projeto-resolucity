@@ -139,6 +139,56 @@ a API REST.
 |--------|------|----------------------------------|------|
 | GET    | `/`   | Estatísticas agregadas           | Não  |
 
+### Categorias — `/api/categorias` (também `/api/categories`)
+
+| Método | Rota | Descrição                        | Auth |
+|--------|------|----------------------------------|------|
+| GET    | `/`   | Lista as categorias do catálogo  | Não  |
+| GET    | `/:id` | Detalhe de uma categoria        | Não  |
+
+### Dashboard — `/api/dashboard/insights`
+
+| Método | Rota | Descrição                        | Auth |
+|--------|------|----------------------------------|------|
+| GET    | `/`   | Consultas complexas do banco     | Não  |
+| GET    | `/historico/:id` | Auditoria de um relato     | Não  |
+
+### Operação — `/api/health`
+
+| Método | Rota | Descrição                        | Auth |
+|--------|------|----------------------------------|------|
+| GET    | `/`   | Health check (verifica o banco)  | Não  |
+
+---
+
+## Camada de banco de dados (DBE2)
+
+O Postgres não é só um repositório de dados: parte da regra de negócio mora
+nele. O DDL fica em `src/database/dbe2/ddl.js` (módulo JS, para ser empacotado
+no deploy da Vercel) e é aplicado de forma **idempotente** por
+`src/database/dbe2/bootstrap.js`, na primeira conexão.
+
+| Objeto | O que faz |
+|---|---|
+| `criar_relato(...)` | Stored procedure: valida categoria e tipo no catálogo e cria o relato |
+| `resumo_por_categoria(período, início, fim)` | Function: resolve o filtro de período e a agregação por categoria em SQL |
+| `registrar_tentativa_login(email, sucesso)` | Procedure: conta as tentativas e bloqueia a conta por 15 minutos após 5 falhas |
+| `conta_bloqueada(email)` | Function: estado do bloqueio e minutos restantes |
+| `trg_reports_before_insert` | Trigger: normaliza e valida a categoria |
+| `trg_reports_after_insert` | Trigger: gera o protocolo, grava a auditoria, atualiza os contadores |
+| `trg_reports_before_update` | Trigger: carimbo de `atualizadoEm` |
+| `trg_reports_after_update` | Trigger: auditoria da mudança de status |
+
+**Transação explícita** — `src/database/transacao.js` (`withTransaction`)
+retém a conexão do pool e faz `BEGIN`/`COMMIT`/`ROLLBACK`. A criação do relato
+passou a ser uma transação: antes eram duas queries soltas, e se a segunda
+falhasse o relato ficava salvo sem protocolo.
+
+**Consultas complexas** — `src/repositories/insightRepository.js`, expostas em
+`GET /api/dashboard/insights`: anti-join com `NOT EXISTS`, subquery escalar
+correlacionada, subquery no `FROM` com window function `RANK()`, agregação com
+`FILTER` e junção entre `reports` e `users`.
+
 ---
 
 ## Requisitos funcionais
