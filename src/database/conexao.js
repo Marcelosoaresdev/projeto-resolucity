@@ -2,6 +2,7 @@
 //    Elas contem os dados necessarios para acessar o PostgreSQL.
 import 'dotenv/config';
 import pg from 'pg';
+import { aplicarDbe2 } from './dbe2/bootstrap.js';
 
 const { Pool } = pg;
 
@@ -76,10 +77,13 @@ export function initializeDatabase() {
 				tipos JSONB NOT NULL DEFAULT '[]'::jsonb,
 				"createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 			);
-		`).catch((error) => {
-			databaseReady = undefined;
-			throw error;
-		});
+		`)
+			// DBE2: stored procedures e triggers do banco de dados.
+			.then(() => aplicarDbe2())
+			.catch((error) => {
+				databaseReady = undefined;
+				throw error;
+			});
 	}
 
 	return databaseReady;

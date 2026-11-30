@@ -14,7 +14,7 @@ const createResponse = () => ({
     }
 });
 
-describe('Category Controller - listCategories', async () => {
+await describe('Category Controller - listCategories', async () => {
     const fakeCategories = [
         { id: 1, nome: 'Acessibilidade', descricao: null, tipos: ['Rampa bloqueada'] }
     ];
@@ -29,7 +29,7 @@ describe('Category Controller - listCategories', async () => {
     assert.deepStrictEqual(res.body, fakeCategories);
 });
 
-describe('Category Controller - getCategory', async () => {
+await describe('Category Controller - getCategory', async () => {
     categoryRepository.findById = async () => ({
         id: 1,
         nome: 'Acessibilidade',
@@ -45,7 +45,7 @@ describe('Category Controller - getCategory', async () => {
     assert.strictEqual(res.body.nome, 'Acessibilidade');
 });
 
-describe('Category Controller - getCategory não encontrada', async () => {
+await describe('Category Controller - getCategory não encontrada', async () => {
     categoryRepository.findById = async () => null;
 
     const res = createResponse();
@@ -56,7 +56,7 @@ describe('Category Controller - getCategory não encontrada', async () => {
     assert.deepStrictEqual(res.body, { message: 'Categoria não encontrada' });
 });
 
-describe('Category Controller - getCategory com id inválido', async () => {
+await describe('Category Controller - getCategory com id inválido', async () => {
     const res = createResponse();
 
     await categoryController.getCategory({ params: { id: 'abc' } }, res);

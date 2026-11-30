@@ -1,7 +1,7 @@
 import { describe, assert } from 'poku';
 import { createUserRepository } from '../repositories/userRepository.js';
 
-describe('User Repository - findByEmail', async () => {
+await describe('User Repository - findByEmail', async () => {
     const fakeUser = {
         id: 1,
         nome: 'João',
@@ -19,7 +19,7 @@ describe('User Repository - findByEmail', async () => {
     assert.deepStrictEqual(user, fakeUser);
 });
 
-describe('User Repository - findByEmail usuário não encontrado', async () => {
+await describe('User Repository - findByEmail usuário não encontrado', async () => {
     const fakeQuery = async () => ({
         rows: []
     });
@@ -31,7 +31,7 @@ describe('User Repository - findByEmail usuário não encontrado', async () => {
     assert.strictEqual(user, null);
 });
 
-describe('User Repository - findById', async () => {
+await describe('User Repository - findById', async () => {
     const fakeUser = {
         id: 1,
         nome: 'João',
@@ -49,7 +49,7 @@ describe('User Repository - findById', async () => {
     assert.deepStrictEqual(user, fakeUser);
 });
 
-describe('User Repository - findById usuário não encontrado', async () => {
+await describe('User Repository - findById usuário não encontrado', async () => {
     const fakeQuery = async () => ({
         rows: []
     });
@@ -61,7 +61,7 @@ describe('User Repository - findById usuário não encontrado', async () => {
     assert.strictEqual(user, null);
 });
 
-describe('User Repository - findByConfirmationToken', async () => {
+await describe('User Repository - findByConfirmationToken', async () => {
     const fakeUser = {
         id: 1,
         nome: 'João',
@@ -80,7 +80,7 @@ describe('User Repository - findByConfirmationToken', async () => {
     assert.deepStrictEqual(user, fakeUser);
 });
 
-describe('User Repository - findByConfirmationToken usuário não encontrado', async () => {
+await describe('User Repository - findByConfirmationToken usuário não encontrado', async () => {
     const fakeQuery = async () => ({
         rows: []
     });
@@ -92,7 +92,7 @@ describe('User Repository - findByConfirmationToken usuário não encontrado', a
     assert.strictEqual(user, null);
 });
 
-describe('User Repository - activateUser', async () => {
+await describe('User Repository - activateUser', async () => {
     const fakeUser = {
         id: 1,
         nome: 'João',
@@ -129,7 +129,7 @@ describe('User Repository - activateUser', async () => {
     assert.strictEqual(result.message, 'Conta ativada com sucesso!');
 });
 
-describe('User Repository - activateUser token inválido', async () => {
+await describe('User Repository - activateUser token inválido', async () => {
     const fakeQuery = async () => ({
         rows: []
     });
@@ -143,7 +143,7 @@ describe('User Repository - activateUser token inválido', async () => {
     });
 });
 
-describe('User Repository - activateUser token expirado', async () => {
+await describe('User Repository - activateUser token expirado', async () => {
     const fakeUser = {
         id: 1,
         status: 'pendente_confirmacao',
@@ -163,7 +163,7 @@ describe('User Repository - activateUser token expirado', async () => {
     });
 });
 
-describe('User Repository - activateUser conta já ativa', async () => {
+await describe('User Repository - activateUser conta já ativa', async () => {
     const fakeUser = {
         id: 1,
         status: 'ativo',
@@ -183,7 +183,7 @@ describe('User Repository - activateUser conta já ativa', async () => {
     });
 });
 
-describe('User Repository - updateUser', async () => {
+await describe('User Repository - updateUser', async () => {
     const updatedUser = {
         id: 1,
         nome: 'João Atualizado',
@@ -212,7 +212,7 @@ describe('User Repository - updateUser', async () => {
     });
 });
 
-describe('User Repository - updateUser usuário não encontrado', async () => {
+await describe('User Repository - updateUser usuário não encontrado', async () => {
     const fakeQuery = async () => ({
         rows: []
     });
@@ -232,7 +232,7 @@ describe('User Repository - updateUser usuário não encontrado', async () => {
     });
 });
 
-describe('User Repository - createUser', async () => {
+await describe('User Repository - createUser', async () => {
     const fakeUser = {
         id: 1,
         nome: 'João',
@@ -261,7 +261,7 @@ describe('User Repository - createUser', async () => {
     );
 });
 
-describe('User Repository - createUser e-mail já cadastrado', async () => {
+await describe('User Repository - createUser e-mail já cadastrado', async () => {
     const fakeQuery = async () => {
         const error = new Error('E-mail duplicado');
         error.code = '23505';

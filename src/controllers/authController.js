@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import userRepository from "../repositories/userRepository.js";
+import loginAttemptRepository from "../repositories/loginAttemptRepository.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -132,9 +133,22 @@ const authController = {
             return res.status(400).json({ message: 'Preencha todos os campos' });
         }
 
+        // DBE2: o bloqueio temporario e controlado pelo banco
+        // (procedure conta_bloqueada). Cinco tentativas invalidas consecutive
+        // bloqueiam a conta por 15 minutos.
+        const bloqueio = await loginAttemptRepository.bloqueio(email);
+
+        if (bloqueio.bloqueado) {
+            return res.status(423).json({
+                message: `Conta bloqueada por tentativas inválidas. Tente novamente em ${bloqueio.minutos_restantes} minuto(s).`
+            });
+        }
+
         const user = await userRepository.findByEmail(email);
 
         if (!user) {
+            await loginAttemptRepository.registrar(email, false);
+
             return res.status(401).json({ message: 'E-mail ou senha incorretos' });
         }
 
@@ -149,6 +163,8 @@ const authController = {
         }
 
         if (!passwordValid) {
+            await loginAttemptRepository.registrar(email, false);
+
             return res.status(401).json({ message: 'E-mail ou senha incorretos' });
         }
 
@@ -162,6 +178,9 @@ const authController = {
         }
 
         // Credenciais corretas e conta ativa
+        // O contador de tentativas volta a zero.
+        await loginAttemptRepository.registrar(email, true);
+
         req.session.userId = user.id;
         req.session.userName = user.nome;
 

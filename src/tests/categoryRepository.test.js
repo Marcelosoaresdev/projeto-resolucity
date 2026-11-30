@@ -1,7 +1,7 @@
 import { describe, assert } from 'poku';
 import { createCategoryRepository } from '../repositories/categoryRepository.js';
 
-describe('Category Repository - listCategories', async () => {
+await describe('Category Repository - listCategories', async () => {
     const fakeRows = [
         {
             id: 1,
@@ -28,7 +28,7 @@ describe('Category Repository - listCategories', async () => {
     assert.deepStrictEqual(categories[1].tipos, []);
 });
 
-describe('Category Repository - tipos em texto JSON', async () => {
+await describe('Category Repository - tipos em texto JSON', async () => {
     const fakeQuery = async () => ({
         rows: [{
             id: 3,
@@ -44,7 +44,7 @@ describe('Category Repository - tipos em texto JSON', async () => {
     assert.deepStrictEqual(categories[0].tipos, ['Ciclofaixa danificada']);
 });
 
-describe('Category Repository - findById', async () => {
+await describe('Category Repository - findById', async () => {
     const fakeQuery = async () => ({
         rows: [{ id: 4, nome: 'Educação', descricao: 'Escolas', tipos: ['Escola sem manutenção'] }]
     });
@@ -55,7 +55,7 @@ describe('Category Repository - findById', async () => {
     assert.strictEqual(categoria.nome, 'Educação');
 });
 
-describe('Category Repository - findById não encontrado', async () => {
+await describe('Category Repository - findById não encontrado', async () => {
     const fakeQuery = async () => ({ rows: [] });
 
     const repository = createCategoryRepository(fakeQuery);

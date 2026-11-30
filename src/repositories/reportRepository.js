@@ -1,8 +1,11 @@
 import userRepository from './userRepository.js';
 import reportFactory from '../factories/reportFactory.js';
 import { query } from '../database/conexao.js';
+import { withTransaction } from '../database/transacao.js';
 
-function createReportRepository(dbQuery = query) {
+// A transacao entra por injecao: nos testes ela e substituida por uma versao
+// que nao abre conexao com o banco.
+function createReportRepository(dbQuery = query, transacao = withTransaction) {
     return {
 
         async createReport(userId, categoria, tipo, endereco, descricao, latitude, longitude) {
@@ -16,31 +19,37 @@ function createReportRepository(dbQuery = query) {
                 categoria,
             }, null);
 
-            const result = await dbQuery(`
-                INSERT INTO reports ("userId", categoria, tipo, endereco, descricao, status, latitude, longitude)
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-                RETURNING *
-            `, [
-                userId,
-                reportData.categoria,
-                reportData.tipo,
-                reportData.endereco,
-                reportData.descricao,
-                reportData.status,
-                reportData.latitude,
-                reportData.longitude
-            ]);
+            // DBE2: a criacao do relato e uma transacao complexa.
+            //
+            // Antes eram duas queries soltas (INSERT e depois UPDATE do
+            // protocolo): se a segunda falhasse, o relato ficava salvo sem
+            // protocolo. Agora tudo acontece dentro de uma transacao, com a
+            // stored procedure criar_relato (que valida categoria e tipo no
+            // banco) e os triggers, que geram o protocolo, registram a
+            // auditoria e atualizam os contadores.
+            const newReport = await transacao(async (client) => {
+                const resultado = await client.query(
+                    'SELECT * FROM criar_relato($1, $2, $3, $4, $5, $6, $7)',
+                    [
+                        userId,
+                        reportData.categoria,
+                        reportData.tipo,
+                        reportData.endereco,
+                        reportData.descricao,
+                        reportData.latitude,
+                        reportData.longitude
+                    ]
+                );
 
-            const savedReport = result.rows[0];
+                // O protocolo e gerado pelo trigger AFTER INSERT, entao a linha
+                // precisa ser lida de novo dentro da mesma transacao.
+                const relido = await client.query(
+                    'SELECT * FROM reports WHERE id = $1',
+                    [resultado.rows[0].id]
+                );
 
-            const protocolo = `RC-${savedReport.id}-${Date.now()}`;
-
-            const updated = await dbQuery(
-                'UPDATE reports SET protocolo = $1 WHERE id = $2 RETURNING *',
-                [protocolo, savedReport.id]
-            );
-
-            const newReport = updated.rows[0];
+                return relido.rows[0];
+            });
 
             return {
                 newReport,
@@ -99,6 +108,62 @@ function createReportRepository(dbQuery = query) {
         },
 
         async getStats(period, startDate, endDate) {
+            const periodo = period || 'all';
+
+            // DBE2: o resumo por categoria - e o filtro de periodo - sao
+            // resolvidos no banco, pela stored function resumo_por_categoria.
+            // Um intervalo "custom" invalido nao filtra nada, que e o mesmo
+            // comportamento do filtro que era feito em JavaScript.
+            let periodoSql = periodo;
+
+            if (periodo === 'custom') {
+                const inicioTs = startDate ? Date.parse(`${startDate}T00:00:00`) : NaN;
+                const fimTs = endDate ? Date.parse(`${endDate}T23:59:59.999`) : NaN;
+
+                if (Number.isNaN(inicioTs) || Number.isNaN(fimTs) || inicioTs > fimTs) {
+                    periodoSql = 'all';
+                }
+            }
+
+            const { rows: resumo } = await dbQuery(
+                'SELECT categoria, total, resolvidos, pendentes, em_andamento FROM resumo_por_categoria($1, $2, $3)',
+                [periodoSql, startDate || null, endDate || null]
+            );
+
+            const porCategoria = {};
+            const resolvidosPorCategoria = {};
+            const pendentesPorCategoria = {};
+            const emAndamentoPorCategoria = {};
+
+            let total = 0;
+            let resolvidos = 0;
+            let pendentes = 0;
+            let emAndamento = 0;
+
+            resumo.forEach(r => {
+                const categoria = r.categoria;
+
+                porCategoria[categoria] = Number(r.total);
+                total += Number(r.total);
+
+                if (Number(r.resolvidos) > 0) {
+                    resolvidosPorCategoria[categoria] = Number(r.resolvidos);
+                    resolvidos += Number(r.resolvidos);
+                }
+
+                if (Number(r.pendentes) > 0) {
+                    pendentesPorCategoria[categoria] = Number(r.pendentes);
+                    pendentes += Number(r.pendentes);
+                }
+
+                if (Number(r.em_andamento) > 0) {
+                    emAndamentoPorCategoria[categoria] = Number(r.em_andamento);
+                    emAndamento += Number(r.em_andamento);
+                }
+            });
+
+            // O bairro vem do endereco em texto livre e a evolucao mensal e um
+            // recorte por mes: os dois continuam em JavaScript.
             const result = await dbQuery(
                 'SELECT * FROM reports ORDER BY id'
             );
@@ -140,39 +205,6 @@ function createReportRepository(dbQuery = query) {
                     );
                 }
             }
-
-            // Totais
-            const total = reports.length;
-
-            const resolvidos = reports.filter(
-                r => r.status === 'resolvido'
-            ).length;
-
-            const pendentes = reports.filter(
-                r => r.status === 'pendente'
-            ).length;
-
-            const emAndamento = reports.filter(
-                r => r.status === 'em_andamento'
-            ).length;
-
-            // Por categoria
-            const porCategoria = {};
-
-            reports.forEach(r => {
-                porCategoria[r.categoria] =
-                    (porCategoria[r.categoria] || 0) + 1;
-            });
-
-            // Resolvidos por categoria
-            const resolvidosPorCategoria = {};
-
-            reports
-                .filter(r => r.status === 'resolvido')
-                .forEach(r => {
-                    resolvidosPorCategoria[r.categoria] =
-                        (resolvidosPorCategoria[r.categoria] || 0) + 1;
-                });
 
             // Por bairro
             const porBairro = {};
@@ -231,6 +263,8 @@ function createReportRepository(dbQuery = query) {
                 emAndamento,
                 porCategoria,
                 resolvidosPorCategoria,
+                pendentesPorCategoria,
+                emAndamentoPorCategoria,
                 porBairro,
                 porMes,
                 resolvidosPorMes

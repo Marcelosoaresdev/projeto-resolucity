@@ -2,7 +2,7 @@ import { describe, assert } from 'poku';
 import reportController from '../controllers/reportController.js';
 import reportRepository from '../repositories/reportRepository.js';
 
-describe('Report Controller - createReport', async () => {
+await describe('Report Controller - createReport', async () => {
     const fakeResult = {
         newReport: {
             id: 1,
@@ -44,7 +44,7 @@ describe('Report Controller - createReport', async () => {
     assert.deepStrictEqual(res.body, fakeResult);
 });
 
-describe('Report Controller - listReports', async () => {
+await describe('Report Controller - listReports', async () => {
     const fakeReports = [
         { id: 1, categoria: 'Buraco' },
         { id: 2, categoria: 'Iluminação' }
@@ -69,7 +69,7 @@ describe('Report Controller - listReports', async () => {
     assert.deepStrictEqual(res.body, paginatedReports);
 });
 
-describe('Report Controller - listMyReports', async () => {
+await describe('Report Controller - listMyReports', async () => {
     const fakeReports = [
         { id: 1, userId: 10, categoria: 'Buraco' }
     ];
@@ -96,7 +96,7 @@ describe('Report Controller - listMyReports', async () => {
     assert.deepStrictEqual(res.body, paginatedReports);
 });
 
-describe('Report Controller - getStats', async () => {
+await describe('Report Controller - getStats', async () => {
     const fakeStats = {
         total: 3,
         resolvidos: 1,
@@ -126,7 +126,7 @@ describe('Report Controller - getStats', async () => {
     assert.deepStrictEqual(res.body, fakeStats);
 });
 
-describe('Report Controller - updateReport', async () => {
+await describe('Report Controller - updateReport', async () => {
     const fakeResult = {
         success: true,
         message: 'Relato atualizado com sucesso!'
@@ -166,7 +166,7 @@ describe('Report Controller - updateReport', async () => {
     assert.deepStrictEqual(res.body, fakeResult);
 });
 
-describe('Report Controller - updateReport erro', async () => {
+await describe('Report Controller - updateReport erro', async () => {
     reportRepository.updateReport = () => ({
         success: false,
         message: 'Relato não encontrado'
@@ -198,7 +198,7 @@ describe('Report Controller - updateReport erro', async () => {
     });
 });
 
-describe('Report Controller - deleteReport', async () => {
+await describe('Report Controller - deleteReport', async () => {
     const fakeResult = {
         success: true,
         message: 'Relato excluído com sucesso!'
@@ -229,7 +229,7 @@ describe('Report Controller - deleteReport', async () => {
     assert.deepStrictEqual(res.body, fakeResult);
 });
 
-describe('Report Controller - deleteReport erro', async () => {
+await describe('Report Controller - deleteReport erro', async () => {
     reportRepository.deleteReport = () => ({
         success: false,
         message: 'Relato não encontrado'

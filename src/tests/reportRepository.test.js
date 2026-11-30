@@ -1,7 +1,7 @@
 import { describe, assert } from 'poku';
 import { createReportRepository } from '../repositories/reportRepository.js';
 
-describe('Report Repository - listReports', async () => {
+await describe('Report Repository - listReports', async () => {
     const fakeReports = [
         {
             id: 1,
@@ -31,7 +31,7 @@ describe('Report Repository - listReports', async () => {
     });
 });
 
-describe('Report Repository - listByUserId', async () => {
+await describe('Report Repository - listByUserId', async () => {
     const fakeReports = [
         {
             id: 1,
@@ -61,7 +61,7 @@ describe('Report Repository - listByUserId', async () => {
     });
 });
 
-describe('Report Repository - createReport', async () => {
+await describe('Report Repository - createReport', async () => {
     const savedReport = {
         id: 1,
         userId: 10,
@@ -73,7 +73,7 @@ describe('Report Repository - createReport', async () => {
     };
 
     const fakeQuery = async (sql) => {
-        if (sql.startsWith('INSERT')) {
+        if (sql.includes('criar_relato')) {
             return { rows: [savedReport] };
         }
 
@@ -85,7 +85,10 @@ describe('Report Repository - createReport', async () => {
         };
     };
 
-    const repository = createReportRepository(fakeQuery);
+    // A transacao e substituida por uma versao que nao abre conexao com o banco.
+    const fakeTransacao = async (callback) => callback({ query: fakeQuery });
+
+    const repository = createReportRepository(fakeQuery, fakeTransacao);
 
     const result = await repository.createReport(
         10,
@@ -103,7 +106,7 @@ describe('Report Repository - createReport', async () => {
     assert.strictEqual(result.newReport.categoria, 'Buraco');
 });
 
-describe('Report Repository - getStats', async () => {
+await describe('Report Repository - getStats', async () => {
     const fakeReports = [
         {
             id: 1,
@@ -128,9 +131,19 @@ describe('Report Repository - getStats', async () => {
         }
     ];
 
-    const fakeQuery = async () => ({
-        rows: fakeReports
-    });
+    // A stored function devolve o resumo por categoria; o resto vem das linhas.
+    const fakeQuery = async (sql) => {
+        if (sql.includes('resumo_por_categoria')) {
+            return {
+                rows: [
+                    { categoria: 'Buraco', total: 2, resolvidos: 1, pendentes: 1, em_andamento: 0 },
+                    { categoria: 'Iluminação', total: 1, resolvidos: 0, pendentes: 0, em_andamento: 1 }
+                ]
+            };
+        }
+
+        return { rows: fakeReports };
+    };
 
     const repository = createReportRepository(fakeQuery);
 
@@ -151,7 +164,7 @@ describe('Report Repository - getStats', async () => {
     });
 });
 
-describe('Report Repository - getStats custom', async () => {
+await describe('Report Repository - getStats custom', async () => {
     const fakeReports = [
         {
             id: 1,
@@ -169,9 +182,42 @@ describe('Report Repository - getStats custom', async () => {
         }
     ];
 
-    const fakeQuery = async () => ({
-        rows: fakeReports
-    });
+    // A funcao aplica o filtro de periodo no banco, entao o fake simula isso.
+    const fakeQuery = async (sql, params) => {
+        if (sql.includes('resumo_por_categoria')) {
+            const inicio = Date.parse(`${params[1]}T00:00:00.000Z`);
+            const fim = Date.parse(`${params[2]}T23:59:59.999Z`);
+
+            const noPeriodo = fakeReports.filter(r => {
+                const criado = Date.parse(r.criadoEm);
+                return criado >= inicio && criado <= fim;
+            });
+
+            const resumo = {};
+
+            noPeriodo.forEach(r => {
+                if (!resumo[r.categoria]) {
+                    resumo[r.categoria] = {
+                        categoria: r.categoria,
+                        total: 0,
+                        resolvidos: 0,
+                        pendentes: 0,
+                        em_andamento: 0
+                    };
+                }
+
+                resumo[r.categoria].total += 1;
+
+                if (r.status === 'resolvido') resumo[r.categoria].resolvidos += 1;
+                if (r.status === 'pendente') resumo[r.categoria].pendentes += 1;
+                if (r.status === 'em_andamento') resumo[r.categoria].em_andamento += 1;
+            });
+
+            return { rows: Object.values(resumo) };
+        }
+
+        return { rows: fakeReports };
+    };
 
     const repository = createReportRepository(fakeQuery);
 
@@ -186,7 +232,7 @@ describe('Report Repository - getStats custom', async () => {
     assert.strictEqual(stats.pendentes, 0);
 });
 
-describe('Report Repository - getStats por bairro', async () => {
+await describe('Report Repository - getStats por bairro', async () => {
     const fakeReports = [
         {
             id: 1,
@@ -204,7 +250,18 @@ describe('Report Repository - getStats por bairro', async () => {
         }
     ];
 
-    const fakeQuery = async () => ({ rows: fakeReports });
+    const fakeQuery = async (sql) => {
+        if (sql.includes('resumo_por_categoria')) {
+            return {
+                rows: [
+                    { categoria: 'Buraco', total: 1, resolvidos: 0, pendentes: 1, em_andamento: 0 },
+                    { categoria: 'Iluminação', total: 1, resolvidos: 0, pendentes: 1, em_andamento: 0 }
+                ]
+            };
+        }
+
+        return { rows: fakeReports };
+    };
     const repository = createReportRepository(fakeQuery);
     const stats = await repository.getStats('all');
 
@@ -214,7 +271,7 @@ describe('Report Repository - getStats por bairro', async () => {
     });
 });
 
-describe('Report Repository - updateReport', async () => {
+await describe('Report Repository - updateReport', async () => {
     const fakeReport = {
         id: 1,
         userId: 10,
@@ -239,7 +296,7 @@ describe('Report Repository - updateReport', async () => {
     assert.deepStrictEqual(result, fakeReport);
 });
 
-describe('Report Repository - deleteReport', async () => {
+await describe('Report Repository - deleteReport', async () => {
     const repository = createReportRepository();
 
     repository.deleteReport = async () => ({
@@ -253,7 +310,7 @@ describe('Report Repository - deleteReport', async () => {
     });
 });
 
-describe('Report Repository - updateReport not found', async () => {
+await describe('Report Repository - updateReport not found', async () => {
     const repository = createReportRepository();
 
     repository.updateReport = async () => ({
@@ -273,7 +330,7 @@ describe('Report Repository - updateReport not found', async () => {
     });
 });
 
-describe('Report Repository - deleteReport not found', async () => {
+await describe('Report Repository - deleteReport not found', async () => {
     const repository = createReportRepository();
 
     repository.deleteReport = async () => ({

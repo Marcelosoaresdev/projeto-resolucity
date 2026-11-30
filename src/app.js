@@ -8,6 +8,7 @@ import authRoutes from './routes/authRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import statsRoutes from './routes/statsRoutes.js';
 import categoryRoutes from './routes/categoryRoutes.js';
+import insightRoutes from './routes/insightRoutes.js';
 import { requireAuthPage } from './middlewares/auth.js';
 import { notFound, errorHandler } from './middlewares/errorHandler.js';
 import healthRoutes from './routes/healthRoutes.js';
@@ -47,6 +48,9 @@ app.use('/api/auth', authRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/health', healthRoutes);
+// Consultas complexas do banco (DBE2): subqueries, window function e
+// agregacoes sobre as tabelas relacionadas.
+app.use('/api/dashboard/insights', insightRoutes);
 // A API responde nos dois prefixos: o CLAUDE.md documenta /api/categories e
 // o restante da aplicacao fala em portugues (/categorias).
 app.use('/api/categorias', categoryRoutes);
