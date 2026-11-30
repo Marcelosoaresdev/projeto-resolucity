@@ -1,6 +1,6 @@
 import { describe, assert } from 'poku';
 
-describe('Meu primeiro teste', () => {
+await describe('Meu primeiro teste', () => {
     assert.strictEqual(1 + 1, 2);
 });
 

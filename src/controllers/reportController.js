@@ -5,12 +5,26 @@ const reportController = {
         const { categoria, tipo, endereco, descricao, latitude, longitude } = req.body;
         const userId = req.session.userId;
 
-        // O controller não sabe como o relatório é construído — responsabilidade da Factory
-        const result = await reportRepository.createReport(
-            userId, categoria, tipo, endereco, descricao, latitude, longitude
-        );
+        try {
+            // O controller não sabe como o relatório é construído — responsabilidade da Factory
+            const result = await reportRepository.createReport(
+                userId, categoria, tipo, endereco, descricao, latitude, longitude
+            );
 
-        res.status(201).json(result);
+            res.status(201).json(result);
+        } catch (error) {
+            // A validação de categoria e tipo acontece no banco (DBE2): o
+            // SQLSTATE 23503 significa categoria ou tipo invalido.
+            if (error.code === '23503') {
+                return res.status(400).json({
+                    message: error.message?.split('\n')[0] || 'Categoria ou tipo inválido.'
+                });
+            }
+
+            console.error('Erro ao criar relato:', error);
+
+            res.status(500).json({ message: 'Erro ao registrar o relato.' });
+        }
     },
 
     async listReports(req, res) {

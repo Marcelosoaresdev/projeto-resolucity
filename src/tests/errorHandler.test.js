@@ -14,7 +14,7 @@ const createResponse = () => ({
     }
 });
 
-describe('Error Handler - notFound devolve JSON 404', () => {
+await describe('Error Handler - notFound devolve JSON 404', () => {
     const req = { method: 'GET', originalUrl: '/api/nao-existe' };
     const res = createResponse();
 
@@ -24,7 +24,7 @@ describe('Error Handler - notFound devolve JSON 404', () => {
     assert.ok(res.body.message.includes('/api/nao-existe'));
 });
 
-describe('Error Handler - erro 500 nao vaza a mensagem interna', () => {
+await describe('Error Handler - erro 500 nao vaza a mensagem interna', () => {
     const req = { method: 'GET', originalUrl: '/api/reports' };
     const res = createResponse();
 
@@ -34,7 +34,7 @@ describe('Error Handler - erro 500 nao vaza a mensagem interna', () => {
     assert.strictEqual(res.body.message, 'Erro interno do servidor');
 });
 
-describe('Error Handler - erro 4xx preserva a mensagem', () => {
+await describe('Error Handler - erro 4xx preserva a mensagem', () => {
     const req = { method: 'GET', originalUrl: '/api/reports/999' };
     const res = createResponse();
 
@@ -47,7 +47,7 @@ describe('Error Handler - erro 4xx preserva a mensagem', () => {
     assert.strictEqual(res.body.message, 'Relato nao encontrado');
 });
 
-describe('Error Handler - resposta ja iniciada delega ao Express', () => {
+await describe('Error Handler - resposta ja iniciada delega ao Express', () => {
     const req = { method: 'GET', originalUrl: '/api/reports' };
     const res = createResponse();
     res.headersSent = true;

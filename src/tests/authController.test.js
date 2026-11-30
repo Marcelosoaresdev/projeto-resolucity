@@ -1,22 +1,28 @@
 import { describe, assert } from 'poku';
 import authController from '../controllers/authController.js';
 import userRepository from '../repositories/userRepository.js';
+import loginAttemptRepository from '../repositories/loginAttemptRepository.js';
 
-describe('Auth Controller - validateName', () => {
+// O bloqueio de tentativas e controlado pelo banco (DBE2). Nos testes as
+// procedures sao substituidas para nao abrir conexao.
+loginAttemptRepository.bloqueio = async () => ({ bloqueado: false, minutos_restantes: 0 });
+loginAttemptRepository.registrar = async () => ({ email: 'teste', failed_attempts: 0, bloqueado: false });
+
+await describe('Auth Controller - validateName', () => {
     assert.strictEqual(
         authController.validateName('João da Silva'),
         null
     );
 });
 
-describe('Auth Controller - validateName error', () => {
+await describe('Auth Controller - validateName error', () => {
     assert.strictEqual(
         authController.validateName('Jo'),
         'Nome deve ter pelo menos 3 caracteres'
     );
 });
 
-describe('Auth Controller - validateEmail', () => {
+await describe('Auth Controller - validateEmail', () => {
     assert.strictEqual(
         authController.validateEmail('teste@email.com'),
         null
@@ -28,7 +34,7 @@ describe('Auth Controller - validateEmail', () => {
     );
 });
 
-describe('Auth Controller - validateCpf', () => {
+await describe('Auth Controller - validateCpf', () => {
     assert.strictEqual(
         authController.validateCpf('529.982.247-25'),
         null
@@ -45,7 +51,7 @@ describe('Auth Controller - validateCpf', () => {
     );
 });
 
-describe('Auth Controller - validatePassword', () => {
+await describe('Auth Controller - validatePassword', () => {
     assert.strictEqual(
         authController.validatePassword('Senha123'),
         null
@@ -62,7 +68,7 @@ describe('Auth Controller - validatePassword', () => {
     );
 });
 
-describe('Auth Controller - login', async () => {
+await describe('Auth Controller - login', async () => {
     const createResponse = () => ({
         statusCode: null,
         body: null,
@@ -105,7 +111,7 @@ describe('Auth Controller - login', async () => {
     assert.strictEqual(req.session.userId, 1);
 });
 
-describe('Auth Controller - login erros', async () => {
+await describe('Auth Controller - login erros', async () => {
     const createResponse = () => ({
         statusCode: null,
         body: null,
@@ -139,7 +145,7 @@ describe('Auth Controller - login erros', async () => {
     );
 });
 
-describe('Auth Controller - login senha incorreta', async () => {
+await describe('Auth Controller - login senha incorreta', async () => {
     const createResponse = () => ({
         statusCode: null,
         body: null,
@@ -179,7 +185,7 @@ describe('Auth Controller - login senha incorreta', async () => {
     );
 });
 
-describe('Auth Controller - me', () => {
+await describe('Auth Controller - me', () => {
     const res = {
         statusCode: null,
         body: null,
@@ -203,7 +209,7 @@ describe('Auth Controller - me', () => {
     });
 });
 
-describe('Auth Controller - me autenticado', () => {
+await describe('Auth Controller - me autenticado', () => {
     const res = {
         body: null,
         json(data) {
@@ -227,7 +233,7 @@ describe('Auth Controller - me autenticado', () => {
     });
 });
 
-describe('Auth Controller - getProfile', async () => {
+await describe('Auth Controller - getProfile', async () => {
     userRepository.findById = async () => ({
         id: 10,
         nome: 'João',
@@ -260,7 +266,7 @@ describe('Auth Controller - getProfile', async () => {
     assert.strictEqual(res.body.email, 'joao@email.com');
 });
 
-describe('Auth Controller - getProfile não autenticado', async () => {
+await describe('Auth Controller - getProfile não autenticado', async () => {
     const res = {
         statusCode: null,
         body: null,
@@ -284,7 +290,7 @@ describe('Auth Controller - getProfile não autenticado', async () => {
     });
 });
 
-describe('Auth Controller - updateProfile', async () => {
+await describe('Auth Controller - updateProfile', async () => {
     userRepository.updateUser = async () => ({
         user: {
             id: 10,
@@ -320,7 +326,7 @@ describe('Auth Controller - updateProfile', async () => {
     assert.strictEqual(req.session.userName, 'Maria');
 });
 
-describe('Auth Controller - listUsers', async () => {
+await describe('Auth Controller - listUsers', async () => {
     const fakeUsers = [
         {
             id: 1,
@@ -353,7 +359,7 @@ describe('Auth Controller - listUsers', async () => {
     assert.deepStrictEqual(res.body, paginatedUsers);
 });
 
-describe('Auth Controller - logout', () => {
+await describe('Auth Controller - logout', () => {
     let destroyed = false;
 
     const req = {
@@ -380,7 +386,7 @@ describe('Auth Controller - logout', () => {
     });
 });
 
-describe('Auth Controller - confirm', async () => {
+await describe('Auth Controller - confirm', async () => {
     userRepository.activateUser = async () => ({});
 
     const req = {
@@ -401,7 +407,7 @@ describe('Auth Controller - confirm', async () => {
     assert.ok(res.file.includes('email-confirmado.html'));
 });
 
-describe('Auth Controller - confirm token inválido', async () => {
+await describe('Auth Controller - confirm token inválido', async () => {
     userRepository.activateUser = async () => ({
         error: 'Link inválido.'
     });
@@ -424,7 +430,7 @@ describe('Auth Controller - confirm token inválido', async () => {
     assert.ok(res.file.includes('email-confirmar-erro.html'));
 });
 
-describe('Auth Controller - register', async () => {
+await describe('Auth Controller - register', async () => {
     userRepository.createUser = async () => ({
         newUser: {
             id: 10
@@ -461,7 +467,7 @@ describe('Auth Controller - register', async () => {
     assert.strictEqual(res.body.userId, 10);
 });
 
-describe('Auth Controller - register campos obrigatórios', async () => {
+await describe('Auth Controller - register campos obrigatórios', async () => {
     const req = {
         body: {
             nome: '',

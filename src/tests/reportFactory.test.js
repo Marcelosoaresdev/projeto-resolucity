@@ -1,7 +1,7 @@
 import { describe, assert } from 'poku';
 import reportFactory from '../factories/reportFactory.js';
 
-describe('Report Factory', () => {
+await describe('Report Factory', () => {
     const categoria = 'Buraco na rua';
 
     const dados = {
@@ -75,7 +75,7 @@ describe('Report Factory', () => {
     );
 });
 
-describe('Valores opcionais', () => {
+await describe('Valores opcionais', () => {
     const dados = {
         userId: 10,
         endereco: 'Rua A, 123',
@@ -93,7 +93,7 @@ describe('Valores opcionais', () => {
     assert.strictEqual(report.longitude, null);
 });
 
-describe('Dados obrigatórios', () => {
+await describe('Dados obrigatórios', () => {
     const dados = {
         endereco: 'Rua A, 123',
         descricao: 'Descrição do teste'
@@ -111,7 +111,7 @@ describe('Dados obrigatórios', () => {
     );
 });
 
-describe('Protocolo', () => {
+await describe('Protocolo', () => {
     const dados = {
         userId: 20,
         endereco: 'Rua B, 456',
