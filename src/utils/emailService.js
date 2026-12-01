@@ -8,6 +8,15 @@ const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';
 const defaultClient = SibApiV3Sdk.ApiClient.instance;
 defaultClient.authentications['api-key'].apiKey = BREVO_API_KEY;
 
+// Monta o link de confirmacao.
+// A origem vem da requisicao em que o cadastro foi feito; so quando ela nao
+// existe (uso por linha de comando) usamos o BASE_URL do ambiente.
+function construirLinkConfirmacao(baseUrl, token) {
+    const origem = baseUrl || BASE_URL;
+
+    return `${origem}/api/auth/confirm/${token}`;
+}
+
 class BrevoEmailService {
     static instance = null;
 
@@ -24,8 +33,12 @@ class BrevoEmailService {
         return BrevoEmailService.instance;
     }
 
-    async sendConfirmationEmail(to, nome, token) {
-        const confirmUrl = `${BASE_URL}/api/auth/confirm/${token}`;
+    async sendConfirmationEmail(to, nome, token, baseUrl) {
+        // O link de confirmacao precisa apontar para o dominio em que o
+        // cadastro foi feito. A origem vem da requisicao (protocolo + host);
+        // sem ela, cairiamos no BASE_URL do ambiente - que em producia aponta
+        // para localhost e quebrava o link.
+        const confirmUrl = construirLinkConfirmacao(baseUrl, token);
 
         const html = `
 <!DOCTYPE html>
@@ -114,9 +127,9 @@ class BrevoEmailService {
 
 const emailService = BrevoEmailService.getInstance();
 
-async function sendConfirmationEmail(to, nome, token) {
-    return emailService.sendConfirmationEmail(to, nome, token);
+async function sendConfirmationEmail(to, nome, token, baseUrl) {
+    return emailService.sendConfirmationEmail(to, nome, token, baseUrl);
 }
 
-export { sendConfirmationEmail };
+export { sendConfirmationEmail, construirLinkConfirmacao };
 export default emailService;

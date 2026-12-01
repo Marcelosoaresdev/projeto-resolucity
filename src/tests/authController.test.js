@@ -2,6 +2,7 @@ import { describe, assert } from 'poku';
 import authController from '../controllers/authController.js';
 import userRepository from '../repositories/userRepository.js';
 import loginAttemptRepository from '../repositories/loginAttemptRepository.js';
+import eventBus from '../utils/eventBus.js';
 
 // O bloqueio de tentativas e controlado pelo banco (DBE2). Nos testes as
 // procedures sao substituidas para nao abrir conexao.
@@ -437,12 +438,19 @@ await describe('Auth Controller - register', async () => {
         }
     });
 
+    // O evento carrega a origem da requisicao: e ela que define o dominio
+    // do link de confirmacao enviado por e-mail.
+    let publicado = null;
+    eventBus.publish = async (evento, dados) => { publicado = dados; };
+
     const req = {
         body: {
             nome: 'João da Silva',
             email: 'joao@email.com',
             senha: 'Senha123'
-        }
+        },
+        protocol: 'https',
+        get: (cabecalho) => (cabecalho === 'host' ? 'www.resolucity.com.br' : undefined)
     };
 
     const res = {
@@ -465,6 +473,11 @@ await describe('Auth Controller - register', async () => {
         'Cadastro realizado! Verifique seu email.'
     );
     assert.strictEqual(res.body.userId, 10);
+
+    // O link de confirmacao tem que apontar para o dominio em que o cadastro
+    // foi feito - e nao para um BASE_URL fixo do ambiente.
+    assert.strictEqual(publicado.origem, 'https://www.resolucity.com.br');
+    assert.ok(publicado.token);
 });
 
 await describe('Auth Controller - register campos obrigatórios', async () => {

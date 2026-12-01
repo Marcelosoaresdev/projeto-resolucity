@@ -103,7 +103,13 @@ const authController = {
 
         // Em serverless (Vercel) promises em background são mortas após o response,
         // então aguardamos o envio do email antes de retornar para garantir que ele chegue.
-        await eventBus.publish('user:registered', { email, nome, token });
+        //
+        // A origem vem da própria requisição (protocolo + host), e não do ambiente:
+        // assim o link de confirmação aponta para o domínio em que o cadastro foi
+        // feito, e não para um BASE_URL fixo que em produção apontaria para localhost.
+        const origem = `${req.protocol}://${req.get('host')}`;
+
+        await eventBus.publish('user:registered', { email, nome, token, origem });
 
         res.status(201).json({ message: 'Cadastro realizado! Verifique seu email.', userId: result.newUser.id });
     },
