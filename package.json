@@ -3,8 +3,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "poku",
-    "seed": "node src/database/seedCategorias.js",
-    "dbe2:demo": "node src/database/dbe2/demo.js"
+    "seed": "node src/database/seedCategorias.js"
   },
   "dependencies": {
     "brevo": "^1.0.0",
