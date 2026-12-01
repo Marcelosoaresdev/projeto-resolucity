@@ -10,13 +10,13 @@ function registerUserRegisteredObserver() {
 
     initialized = true;
 
-    eventBus.subscribe('user:registered', async ({ email, nome, token }) => {
+    eventBus.subscribe('user:registered', async ({ email, nome, token, origem }) => {
         if (!email || !nome || !token) {
             return;
         }
 
         try {
-            await sendConfirmationEmail(email, nome, token);
+            await sendConfirmationEmail(email, nome, token, origem);
         } catch (error) {
             console.error('Erro ao enviar email de confirmação:', error?.message || error);
         }
